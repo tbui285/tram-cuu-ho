@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Trạm cứu hộ</title>
-<meta name="claude:search" content="Trò chơi hợp tác cho một hoặc hai người trên iPad. Một người lái tàu nhặt linh kiện mang về trạm, né thiên thạch, quái đuổi theo và sự kiện bất ngờ, người kia xoay ống để nối mạch sửa trạm, xử lý ống gỉ và chập mạch. Có hai thế giới là vũ trụ và đáy biển, năm màn khó dần, cùng nhiều nhân vật con vật để chọn. Thể loại game co-op bất đối xứng kết hợp giải đố nối ống.">
+<meta name="claude:search" content="Trò chơi hợp tác cho một hoặc hai người trên iPad. Một người lái tàu nhặt linh kiện mang về trạm, né thiên thạch, quái đuổi theo và sự kiện bất ngờ, người kia xoay ống để nối mạch sửa trạm, xử lý ống gỉ và chập mạch. Có hai thế giới là vũ trụ và đáy biển, năm màn khó dần, cùng nhiều nhân vật con vật để chọn và nhạc nền riêng cho mỗi thế giới. Thể loại game co-op bất đối xứng kết hợp giải đố nối ống.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -65,7 +65,8 @@ h3{margin:0 0 8px;font-size:21px;font-weight:700}
 .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#3cc6ff,#a8f2ff);transition:width .2s}
 .bar.low i{background:#ff4d4d;animation:blink .45s infinite alternate}
 #lvl{font-weight:800;background:rgba(0,0,0,.4);padding:4px 14px;border-radius:999px;white-space:nowrap}
-#pauseBtn{width:50px;height:50px;border-radius:50%;background:rgba(0,0,0,.45);font-size:22px;flex:none}
+.hbtn{width:50px;height:50px;border-radius:50%;background:rgba(0,0,0,.45);font-size:22px;flex:none}
+.mus{position:absolute;top:calc(20px + env(safe-area-inset-top));right:20px;min-height:48px;padding:0 18px;border-radius:999px;background:rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.3);font-weight:700}
 .sigs{display:flex;gap:8px;flex-wrap:wrap}
 #sig1{position:absolute;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));justify-content:flex-end}
 .sigs button{min-height:48px;padding:0 14px;border-radius:999px;background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.35);font-size:16px;font-weight:700}
@@ -138,6 +139,7 @@ h3{margin:0 0 8px;font-size:21px;font-weight:700}
 <section id="menu" class="screen on">
   <canvas id="mbg"></canvas>
   <div class="mwrap">
+    <button id="musicBtn" class="mus">🎵 Nhạc: Bật</button>
     <h1>Trạm cứu hộ</h1>
     <p class="sub">Cùng nhau sửa trạm trước khi hết oxy!</p>
     <div class="box"><h3>Chọn thế giới</h3><div id="worlds"></div></div>
@@ -159,7 +161,8 @@ h3{margin:0 0 8px;font-size:21px;font-weight:700}
     <div id="hud">
       <div class="o2"><span>Oxy</span><div class="bar" id="o2box"><i id="o2bar"></i></div></div>
       <div id="lvl"></div>
-      <button id="pauseBtn" aria-label="Tạm dừng">⏸</button>
+      <button id="musBtn2" class="hbtn" aria-label="Bật hoặc tắt nhạc">🎵</button>
+      <button id="pauseBtn" class="hbtn" aria-label="Tạm dừng">⏸</button>
     </div>
     <div id="sig1" class="sigs"></div>
   </div>
@@ -220,30 +223,62 @@ const THEMES={
 /* drain: oxy mất mỗi giây, spawn: giây giữa 2 vật, haz: tỉ lệ chướng ngại, need: linh kiện mỗi bộ phận,
    rust: số ống gỉ, short: giây giữa 2 lần chập mạch (0 = không), chase/zig: tỉ lệ quái đuổi và quái lượn */
 const LV=[
-  {n:4,drain:1.6,spawn:.95,haz:.32,sp:115,need:3,rust:0,short:0,chase:0,zig:.25,ev:false,
-   note:'Linh kiện phải mang về trạm ở mép trái mới tính. Mỗi lần chỉ mang được 3 cái. Bị đâm là rơi hết!'},
-  {n:5,drain:1.9,spawn:.85,haz:.38,sp:135,need:3,rust:3,short:0,chase:.18,zig:.3,ev:true,
+  {n:4,drain:1.25,spawn:.95,haz:.26,sp:105,need:3,rust:0,short:0,chase:0,zig:.2,ev:false,
+   note:'Linh kiện phải mang về trạm ở mép trái mới tính. Mỗi lần mang được 4 cái. Bị đâm sẽ rơi mất một nửa!'},
+  {n:4,drain:1.35,spawn:.9,haz:.3,sp:112,need:3,rust:2,short:0,chase:.1,zig:.25,ev:true,
    note:'Mới: quái đuổi theo, ống gỉ (màu nâu) phải chạm 2 lần mới xoay, và sự kiện bất ngờ.'},
-  {n:5,drain:2.1,spawn:.8,haz:.42,sp:150,need:4,rust:4,short:16,chase:.22,zig:.3,ev:true,
-   note:'Mới: chập mạch! Thỉnh thoảng một ống tự xoay lệch. Mỗi bộ phận cần 4 linh kiện.'},
-  {n:6,drain:2.3,spawn:.75,haz:.46,sp:165,need:4,rust:6,short:13,chase:.26,zig:.35,ev:true,
-   note:'Mê cung ống 6×6, quái nhiều và nhanh hơn.'},
-  {n:6,drain:2.6,spawn:.7,haz:.5,sp:180,need:5,rust:8,short:10,chase:.3,zig:.35,ev:true,
-   note:'Màn cuối: oxy giảm rất nhanh, mỗi bộ phận cần 5 linh kiện. Cố lên!'}
+  {n:5,drain:1.5,spawn:.85,haz:.33,sp:125,need:3,rust:3,short:20,chase:.14,zig:.28,ev:true,
+   note:'Mới: chập mạch! Thỉnh thoảng một ống tự xoay lệch, kỹ sư phải sửa lại.'},
+  {n:5,drain:1.7,spawn:.8,haz:.37,sp:140,need:4,rust:4,short:16,chase:.18,zig:.3,ev:true,
+   note:'Quái nhiều và nhanh hơn. Mỗi bộ phận cần 4 linh kiện.'},
+  {n:6,drain:1.9,spawn:.75,haz:.4,sp:155,need:4,rust:5,short:13,chase:.22,zig:.32,ev:true,
+   note:'Màn cuối: mê cung ống 6×6, oxy giảm nhanh nhất. Cố lên!'}
 ];
-const NLV=LV.length,CARRY=3,MODS=3;
+const NLV=LV.length,CARRY=4,MODS=3;
 const SIG1=[['🆘','Cứu với!'],['👍','Được rồi!'],['📦','Đang mang về!']];
 const SIG2=[['⚠️','Cẩn thận!'],['🔩','Nhặt linh kiện!'],['🏠','Về trạm!'],['💨','Lấy oxy!']];
 
 /* ---------- Lưu lựa chọn ---------- */
-let S={theme:'space',mode:2,p1:'cho',p2:'meo',level:1,unlock:{space:1,sea:1}};
+let S={theme:'space',mode:2,p1:'cho',p2:'meo',level:1,music:true,unlock:{space:1,sea:1}};
 try{const d=JSON.parse(localStorage.getItem('tramcuuho.v1')||'{}');Object.assign(S,d);S.unlock=Object.assign({space:1,sea:1},d.unlock||{})}catch(e){}
 if(!THEMES[S.theme])S.theme='space';
 const save=()=>{try{localStorage.setItem('tramcuuho.v1',JSON.stringify(S))}catch(e){}};
 
 /* ---------- Âm thanh ---------- */
 let AC=null;
-const unlockAudio=()=>{try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}};
+const unlockAudio=()=>{try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();musicStart()}catch(e){}};
+
+/* ---------- Nhạc nền: tự phát bằng Web Audio, mỗi thế giới một bài ---------- */
+const SONGS={
+  space:{bpm:108,lead:'square',bass:'triangle',lv:.35,prog:[[57,60,64],[53,57,60],[55,59,62],[52,55,59]],pat:[0,1,2,1,0,2,1,2],mel:[76,0,74,72,0,71,72,0, 72,0,69,0,72,74,76,0, 74,0,71,0,74,76,79,0, 76,0,74,72,71,0,0,0]},
+  sea:{bpm:84,lead:'sine',bass:'sine',lv:.5,prog:[[50,57,62],[55,59,62],[48,55,60],[53,57,60]],pat:[0,1,2,1,2,1,0,1],mel:[74,0,0,76,77,0,76,74, 71,0,74,0,79,0,0,0, 72,0,76,0,79,0,76,0, 77,0,76,74,72,0,0,0]}
+};
+let mTimer=null,mGain=null,mNext=0,mStep=0;
+const mf=m=>440*2**((m-69)/12);
+function mNote(m,t,d,type,v){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=mf(m);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(mGain);o.start(t);o.stop(t+d+.05)}
+function mSched(){
+  if(!AC||!mGain)return;const song=SONGS[S.theme],e=60/song.bpm/2;
+  if(mNext<AC.currentTime)mNext=AC.currentTime+.05;
+  while(mNext<AC.currentTime+.25){
+    const i=mStep%8,bar=(mStep>>3)%song.prog.length,ch=song.prog[bar],t=mNext;
+    mNote(ch[song.pat[i]]+12,t,e*.9,song.lead,song.lv*.5);
+    if(i%4===0)mNote(ch[0]-12,t,e*3.6,song.bass,.9);
+    const ml=song.mel[mStep%song.mel.length];if(ml)mNote(ml,t,e*1.8,'triangle',.55);
+    mNext+=e;mStep++;
+  }
+}
+function musicStart(){
+  if(!AC||!S.music||mTimer)return;
+  mGain=AC.createGain();mGain.gain.value=.07;mGain.connect(AC.destination);
+  mNext=AC.currentTime+.1;mStep=0;mTimer=setInterval(mSched,60);
+}
+function musicStop(){
+  clearInterval(mTimer);mTimer=null;
+  if(mGain&&AC){const g=mGain;g.gain.setTargetAtTime(0,AC.currentTime,.08);setTimeout(()=>{try{g.disconnect()}catch(e){}},600)}
+  mGain=null;
+}
+function musicLabel(){$('musicBtn').textContent=S.music?'🎵 Nhạc: Bật':'🔇 Nhạc: Tắt';$('musBtn2').textContent=S.music?'🎵':'🔇'}
+function toggleMusic(){S.music=!S.music;save();if(S.music){unlockAudio();musicStart()}else musicStop();musicLabel()}
 function tone(f,d=.12,type='sine',v=.15,f2){
   if(!AC)return;try{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}
 }
@@ -299,6 +334,7 @@ function renderMenu(){
 $('menu').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;unlockAudio();
   if(b.id==='startBtn'){save();SFX.pop();showIntro();return}
+  if(b.id==='musicBtn'){toggleMusic();return}
   if(b.dataset.w)S.theme=b.dataset.w;
   else if(b.dataset.m)S.mode=+b.dataset.m;
   else if(b.dataset.c)S[b.dataset.k]=b.dataset.c;
@@ -331,7 +367,7 @@ function setupGameUI(){
 function newLevel(){
   const L=LV[S.level-1],solo=S.mode===1;
   G={L,o2:100,parts:0,carry:0,fixed:0,objs:[],fx:[],t:0,spawnT:.6,run:false,ended:false,shake:0,bub:null,bubT:0,trail:0,
-     drain:L.drain*(solo?.65:1),mag:0,evT:L.ev?14+Math.random()*6:1e9,ev:null,cur:null,
+     drain:L.drain*(solo?.65:1),mag:0,evT:L.ev?20+Math.random()*8:1e9,ev:null,cur:null,
      shortI:L.short?L.short*(solo?1.5:1):0,shortT:0,fullWarn:false,
      ship:{x:FW*.3,y:FH*.55,tx:null,ty:null,ox:0,oy:0,inv:0,shield:0},pz:null};
   G.shortT=G.shortI;
@@ -355,7 +391,7 @@ function showIntro(){
 function spawn(force){
   const T=THEMES[S.theme],L=G.L,r=clamp(Math.min(FW,FH)*.052,20,36),sc=clamp(FW/700,.7,1.5);
   let kind=force,mv='line',e='';
-  if(!kind){const x=Math.random();kind=x<L.haz?'haz':x<L.haz+.06?'pw':x<L.haz+.06+.17?'o2':'part'}
+  if(!kind){const x=Math.random();kind=x<L.haz?'haz':x<L.haz+.06?'pw':x<L.haz+.06+.2?'o2':'part'}
   if(kind==='haz'){const y=Math.random();mv=y<L.chase?'chase':y<L.chase+L.zig?'zig':'line';e=mv==='chase'?T.chase:pick(T.haz)}
   else if(kind==='part')e=pick(T.parts);
   else if(kind==='pw')e=Math.random()<.5?'🧲':'🛡️';
@@ -366,7 +402,7 @@ function spawn(force){
 }
 function addFx(x,y,txt,col){G.fx.push({x,y,txt,col,t:1.1})}
 function startEvent(){
-  const T=THEMES[S.theme],type=pick(['storm','storm','current','bonus']);
+  const T=THEMES[S.theme],type=pick(['storm','current','bonus']);
   const sc=clamp(FW/700,.8,1.4),dirs=[[160,0],[0,150],[0,-150],[120,110],[120,-110]];
   G.ev={type,warn:2,t:type==='storm'?6:type==='current'?7:4,sp:0,label:T.ev[type]};
   if(type==='current'){const d=pick(dirs);G.cur=[d[0]*sc,d[1]*sc]}
@@ -378,7 +414,7 @@ function update(dt){
   if(G.o2<=0){G.o2=0;updHUD();lose();return}
   G.spawnT-=dt;if(G.spawnT<=0){spawn();G.spawnT=L.spawn*(.7+Math.random()*.6)}
   /* sự kiện */
-  G.evT-=dt;if(G.evT<=0&&!G.ev){startEvent();G.evT=20+Math.random()*10}
+  G.evT-=dt;if(G.evT<=0&&!G.ev){startEvent();G.evT=26+Math.random()*10}
   if(G.ev){const ev=G.ev;
     if(ev.warn>0)ev.warn-=dt;
     else{ev.t-=dt;ev.sp-=dt;
@@ -400,12 +436,12 @@ function update(dt){
     if(o.kind==='part'){
       if(G.carry>=CARRY){if(!G.fullWarn){G.fullWarn=true;SFX.full();addFx(sh.x,sh.y-R,'Đầy rồi! Về trạm','#ffd23f');if(S.mode===2)say('Đầy rồi, về trạm! 🏠')}continue}
       o.dead=true;G.carry++;SFX.part();addFx(o.x,o.yy,'+1 '+o.e,'#ffe27a')}
-    else if(o.kind==='o2'){o.dead=true;G.o2=Math.min(100,G.o2+10);SFX.o2();addFx(o.x,o.yy,'+O₂','#a8f2ff')}
+    else if(o.kind==='o2'){o.dead=true;G.o2=Math.min(100,G.o2+12);SFX.o2();addFx(o.x,o.yy,'+O₂','#a8f2ff')}
     else if(o.kind==='pw'){o.dead=true;SFX.power();if(o.e==='🧲'){G.mag=7;addFx(o.x,o.yy,'Nam châm!','#9ff')}else{sh.shield=Math.max(sh.shield,6);addFx(o.x,o.yy,'Khiên!','#9ff')}}
     else if(sh.shield>0){o.dead=true;SFX.pop();addFx(o.x,o.yy,'💥','#fff')}
     else if(sh.inv<=0){o.dead=true;sh.inv=1.5;G.shake=.35;SFX.hit();
-      if(G.carry>0){addFx(sh.x,sh.y-R,`Rơi mất ${G.carry} linh kiện!`,'#ff8080');G.carry=0;G.fullWarn=false;G.o2=Math.max(0,G.o2-7)}
-      else{addFx(sh.x,sh.y-R,'-12 oxy','#ff8080');G.o2=Math.max(0,G.o2-12)}}
+      if(G.carry>0){const lost=Math.ceil(G.carry/2);addFx(sh.x,sh.y-R,`Rơi mất ${lost} linh kiện!`,'#ff8080');G.carry-=lost;G.fullWarn=false;G.o2=Math.max(0,G.o2-5)}
+      else{addFx(sh.x,sh.y-R,'-8 oxy','#ff8080');G.o2=Math.max(0,G.o2-8)}}
   }
   G.objs=G.objs.filter(o=>!o.dead&&o.x>-90);
   /* chập mạch */
@@ -589,8 +625,8 @@ function checkFix(){
   if(!L.ok){if($('msg').classList.contains('warn')&&!$('msg').textContent.startsWith('⚡'))setMsg('');return}
   if(G.parts>=need){
     const T=THEMES[S.theme],name=T.mods[G.fixed][0];
-    pz.done=true;G.parts-=need;G.fixed++;G.o2=Math.min(100,G.o2+20);G.ship.shield=Math.max(G.ship.shield,4);
-    SFX.fix();setMsg('✅ Sửa xong '+name+'! +20 oxy, khiên 4 giây.');updParts();renderMods();
+    pz.done=true;G.parts-=need;G.fixed++;G.o2=Math.min(100,G.o2+25);G.ship.shield=Math.max(G.ship.shield,5);
+    SFX.fix();setMsg('✅ Sửa xong '+name+'! +25 oxy, khiên 5 giây.');updParts();renderMods();
     if(S.mode===2)say('Sửa xong rồi! 🎉');
     if(G.fixed>=MODS)setTimeout(win,900);
     else setTimeout(()=>{if(G&&!G.ended){newPuzzle();setMsg('')}},1200);
@@ -631,7 +667,8 @@ function lose(){
 }
 function pause(){if(!G||!G.run)return;G.run=false;overlay(`<h2>Tạm dừng</h2><button class="big" data-a="resume">Chơi tiếp</button><button class="ghost" data-a="retry">Chơi lại màn này</button><button class="ghost" data-a="menu">Về màn hình chính</button>`)}
 $('pauseBtn').addEventListener('click',pause);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+$('musBtn2').addEventListener('click',toggleMusic);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();try{AC&&AC.suspend()}catch(e){}}else{try{AC&&AC.resume()}catch(e){}}});
 $('ov').addEventListener('click',e=>{
   const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;unlockAudio();SFX.pop();
   if(a==='go'||a==='resume'){hideOv();G.run=true}
@@ -655,7 +692,8 @@ function loop(now){
   else if(G){if(G.run)update(dt);draw()}
   requestAnimationFrame(loop);
 }
-resizeMenu();renderMenu();requestAnimationFrame(loop);}
+resizeMenu();renderMenu();musicLabel();requestAnimationFrame(loop);
+addEventListener('pointerdown',unlockAudio,{once:true});}
 </script>
 </body>
 </html>
